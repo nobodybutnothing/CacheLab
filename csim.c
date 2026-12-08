@@ -20,10 +20,11 @@
 #include <stdlib.h>
 #include "cachelab.h"
 
-typedef struct {
+typedef struct
+{
     int valid;
     uint64_t tag;
-    uint64_t last_used;   /* larger means more recently used */
+    uint64_t last_used; /* larger means more recently used */
 } line_t;
 
 static int s = -1, E = -1, b = -1, verbose = 0;
@@ -58,8 +59,65 @@ static void usage(const char *prog)
  */
 static void access_cache(uint64_t addr)
 {
-    (void)addr;
-    (void)tick;
+    uint64_t tag, set;
+    line_t *lines;
+    int victim = -1, evicted = 0;
+
+    if (s == 0)
+    {
+        set = 0;
+    }
+    else
+    {
+        set = (addr >> b) & (((uint64_t)1 << s) - 1);
+    }
+    tag = (s + b >= 64) ? 0 : (addr >> (s + b));
+
+    lines = set * E + cache;
+
+    for (int i = 0; i < E; i++)
+    {
+        if (lines[i].valid && lines[i].tag == tag)
+        {
+            lines[i].last_used = ++tick;
+            hits++;
+            if (verbose)
+            {
+                printf("hit");
+            }
+            return;
+        }
+    }
+
+    misses++;
+    for (int i = 0; i < E; i++)
+    {
+        if (!lines[i].valid)
+        {
+            victim = i;
+            break;
+        }
+    }
+    if (victim < 0)
+    {
+        victim = 0;
+        for (int i = 0; i < E; i++)
+        {
+            if (lines[i].last_used < lines[victim].last_used)
+            {
+                victim = i;
+            }
+        }
+        evictions++;
+        evicted = 1;
+    }
+    lines[victim].valid = 1;
+    lines[victim].tag = tag;
+    lines[victim].last_used = ++tick;
+    if (verbose)
+    {
+        printf(evicted ? " miss eviction" : " miss");
+    }
 }
 
 /* replay - run every data access in the trace through the cache */
@@ -70,7 +128,8 @@ static void replay(FILE *fp)
     unsigned long long addr;
     int size;
 
-    while (fgets(line, sizeof(line), fp) != NULL) {
+    while (fgets(line, sizeof(line), fp) != NULL)
+    {
         if (sscanf(line, " %c %llx,%d", &op, &addr, &size) != 3)
             continue;
         if (op != 'L' && op != 'S' && op != 'M')
@@ -91,7 +150,8 @@ static int parse_number(const char *text, int option, int minimum)
     errno = 0;
     long value = strtol(text, &end, 10);
     if (errno == ERANGE || end == text || *end != '\0' ||
-        value < minimum || value > INT_MAX) {
+        value < minimum || value > INT_MAX)
+    {
         fprintf(stderr, "Invalid numeric argument for -%c: %s\n", option, text);
         exit(EXIT_FAILURE);
     }
@@ -104,8 +164,10 @@ int main(int argc, char *argv[])
     char *tracefile = NULL;
     FILE *fp;
 
-    while ((opt = getopt(argc, argv, "hvs:E:b:t:")) != -1) {
-        switch (opt) {
+    while ((opt = getopt(argc, argv, "hvs:E:b:t:")) != -1)
+    {
+        switch (opt)
+        {
         case 'h':
             usage(argv[0]);
             return 0;
@@ -130,24 +192,28 @@ int main(int argc, char *argv[])
         }
     }
 
-    if (s < 0 || E <= 0 || b < 0 || tracefile == NULL) {
+    if (s < 0 || E <= 0 || b < 0 || tracefile == NULL)
+    {
         printf("%s: Missing required command line argument\n", argv[0]);
         usage(argv[0]);
         return 1;
     }
-    if (s > 30 || b > 64 - s) {
+    if (s > 30 || b > 64 - s)
+    {
         printf("%s: Cache parameters out of range\n", argv[0]);
         return 1;
     }
 
     cache = calloc((size_t)1 << s, (size_t)E * sizeof(line_t));
-    if (cache == NULL) {
+    if (cache == NULL)
+    {
         perror("calloc");
         return 1;
     }
 
     fp = fopen(tracefile, "r");
-    if (fp == NULL) {
+    if (fp == NULL)
+    {
         perror(tracefile);
         free(cache);
         return 1;
