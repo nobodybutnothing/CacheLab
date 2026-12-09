@@ -22,6 +22,110 @@ int is_transpose(int M, int N, int A[N][M], int B[M][N]);
 char transpose_submit_desc[] = "Transpose submission";
 void transpose_submit(int M, int N, int A[N][M], int B[M][N])
 {
+    // 32*32
+    if (M == 32)
+    {
+        for (int i = 0; i < 32; i += 8)
+        {
+            for (int j = 0; j < 32; j += 8)
+            {
+                for (int k = i; k < i + 8; k++)
+                {
+                    int a0 = A[k][j];
+                    int a1 = A[k][j + 1];
+                    int a2 = A[k][j + 2];
+                    int a3 = A[k][j + 3];
+                    int a4 = A[k][j + 4];
+                    int a5 = A[k][j + 5];
+                    int a6 = A[k][j + 6];
+                    int a7 = A[k][j + 7];
+                    B[j][k] = a0;
+                    B[j + 1][k] = a1;
+                    B[j + 2][k] = a2;
+                    B[j + 3][k] = a3;
+                    B[j + 4][k] = a4;
+                    B[j + 5][k] = a5;
+                    B[j + 6][k] = a6;
+                    B[j + 7][k] = a7;
+                }
+            }
+        }
+    }
+    // 64*64
+    else if (M == 64)
+    {
+        for (int i = 0; i < 64; i += 8)
+        {
+            for (int j = 0; j < 64; j += 8)
+            {
+                for (int k = i; k < i + 4; k++)
+                {
+                    int a0 = A[k][j];
+                    int a1 = A[k][j + 1];
+                    int a2 = A[k][j + 2];
+                    int a3 = A[k][j + 3];
+                    int a4 = A[k][j + 4];
+                    int a5 = A[k][j + 5];
+                    int a6 = A[k][j + 6];
+                    int a7 = A[k][j + 7];
+                    B[j][k] = a0;
+                    B[j + 1][k] = a1;
+                    B[j + 2][k] = a2;
+                    B[j + 3][k] = a3;
+                    B[j][k + 4] = a4;
+                    B[j + 1][k + 4] = a5;
+                    B[j + 2][k + 4] = a6;
+                    B[j + 3][k + 4] = a7;
+                }
+                for (int k = j; k < j + 4; k++)
+                {
+                    int t0 = B[k][i + 4];
+                    int t1 = B[k][i + 5];
+                    int t2 = B[k][i + 6];
+                    int t3 = B[k][i + 7];
+                    int b0 = A[i + 4][k];
+                    int b1 = A[i + 5][k];
+                    int b2 = A[i + 6][k];
+                    int b3 = A[i + 7][k];
+                    int c0 = A[i + 4][k + 4];
+                    int c1 = A[i + 5][k + 4];
+                    int c2 = A[i + 6][k + 4];
+                    int c3 = A[i + 7][k + 4];
+                    B[k + 4][i] = t0;
+                    B[k + 4][i + 1] = t1;
+                    B[k + 4][i + 2] = t2;
+                    B[k + 4][i + 3] = t3;
+                    B[k][i + 4] = b0;
+                    B[k][i + 5] = b1;
+                    B[k][i + 6] = b2;
+                    B[k][i + 7] = b3;
+                    B[k + 4][i + 4] = c0;
+                    B[k + 4][i + 5] = c0;
+                    B[k + 4][i + 6] = c0;
+                    B[k + 4][i + 7] = c0;
+                }
+            }
+        }
+    }
+    // universal
+    else
+    {
+        for (int i = 0; i < N; i += 8)
+        {
+            for (int j = 0; j < M; j += 8)
+            {
+                int im = i + 8 < N ? i + 8 : N;
+                int jm = j + 8 < M ? j + 8 : M;
+                for (int k = i; k < im; k++)
+                {
+                    for (int l = j; l < jm; l++)
+                    {
+                        B[l][k] = A[k][l];
+                    }
+                }
+            }
+        }
+    }
 }
 
 /*
@@ -37,13 +141,14 @@ void trans(int M, int N, int A[N][M], int B[M][N])
 {
     int i, j, tmp;
 
-    for (i = 0; i < N; i++) {
-        for (j = 0; j < M; j++) {
+    for (i = 0; i < N; i++)
+    {
+        for (j = 0; j < M; j++)
+        {
             tmp = A[i][j];
             B[j][i] = tmp;
         }
     }
-
 }
 
 /*
@@ -60,7 +165,6 @@ void registerFunctions()
 
     /* Register any additional transpose functions */
     registerTransFunction(trans, trans_desc);
-
 }
 
 /*
@@ -72,13 +176,15 @@ int is_transpose(int M, int N, int A[N][M], int B[M][N])
 {
     int i, j;
 
-    for (i = 0; i < N; i++) {
-        for (j = 0; j < M; ++j) {
-            if (A[i][j] != B[j][i]) {
+    for (i = 0; i < N; i++)
+    {
+        for (j = 0; j < M; ++j)
+        {
+            if (A[i][j] != B[j][i])
+            {
                 return 0;
             }
         }
     }
     return 1;
 }
-
