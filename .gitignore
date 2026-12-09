@@ -17,3 +17,4 @@ trace.tmp
 __pycache__/
 *.dSYM
 .DS_Store
+.vscode/
