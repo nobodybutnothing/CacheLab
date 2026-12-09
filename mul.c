@@ -22,6 +22,31 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
 char mul_submit_desc[] = "Multiply submission";
 void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
+    for (int ii = 0; ii < N; ii += 8)
+    {
+        int imax = ii + 8 < N ? ii + 8 : N;
+        for (int jj = 0; jj < N; jj += 8)
+        {
+            int jmax = jj + 8 < N ? jj + 8 : N;
+            int acc[8][8] = {0};
+
+            for (int k = 0; k < M; k++)
+            {
+                for (int i = ii; i < imax; i++)
+                {
+                    int a = A[i][k];
+                    for (int j = jj; j < jmax; j++)
+                        acc[i - ii][j - jj] += a * B[k][j];
+                }
+            }
+
+            for (int i = ii; i < imax; i++)
+            {
+                for (int j = jj; j < jmax; j++)
+                    C[i][j] = acc[i - ii][j - jj];
+            }
+        }
+    }
 }
 
 /*
@@ -32,8 +57,10 @@ void mul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
     int i, j, k, tmp;
 
-    for (i = 0; i < N; i++) {
-        for (j = 0; j < N; j++) {
+    for (i = 0; i < N; i++)
+    {
+        for (j = 0; j < N; j++)
+        {
             tmp = 0;
             for (k = 0; k < M; k++)
                 tmp += A[i][k] * B[k][j];
@@ -66,8 +93,10 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
     int i, j, k, num;
 
-    for (i = 0; i < N; i++) {
-        for (j = 0; j < N; j++) {
+    for (i = 0; i < N; i++)
+    {
+        for (j = 0; j < N; j++)
+        {
             num = 0;
             for (k = 0; k < M; k++)
                 num += A[i][k] * B[k][j];

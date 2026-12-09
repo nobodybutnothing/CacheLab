@@ -83,7 +83,7 @@ static void access_cache(uint64_t addr)
             hits++;
             if (verbose)
             {
-                printf("hit");
+                printf(" hit");
             }
             return;
         }

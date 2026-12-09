@@ -87,22 +87,22 @@ void transpose_submit(int M, int N, int A[N][M], int B[M][N])
                     int b1 = A[i + 5][k];
                     int b2 = A[i + 6][k];
                     int b3 = A[i + 7][k];
-                    int c0 = A[i + 4][k + 4];
-                    int c1 = A[i + 5][k + 4];
-                    int c2 = A[i + 6][k + 4];
-                    int c3 = A[i + 7][k + 4];
-                    B[k + 4][i] = t0;
-                    B[k + 4][i + 1] = t1;
-                    B[k + 4][i + 2] = t2;
-                    B[k + 4][i + 3] = t3;
+                    int d0 = A[i + 4][k + 4];
+                    int d1 = A[i + 5][k + 4];
+                    int d2 = A[i + 6][k + 4];
+                    int d3 = A[i + 7][k + 4];
                     B[k][i + 4] = b0;
                     B[k][i + 5] = b1;
                     B[k][i + 6] = b2;
                     B[k][i + 7] = b3;
-                    B[k + 4][i + 4] = c0;
-                    B[k + 4][i + 5] = c0;
-                    B[k + 4][i + 6] = c0;
-                    B[k + 4][i + 7] = c0;
+                    B[k + 4][i] = t0;
+                    B[k + 4][i + 1] = t1;
+                    B[k + 4][i + 2] = t2;
+                    B[k + 4][i + 3] = t3;
+                    B[k + 4][i + 4] = d0;
+                    B[k + 4][i + 5] = d1;
+                    B[k + 4][i + 6] = d2;
+                    B[k + 4][i + 7] = d3;
                 }
             }
         }
@@ -110,12 +110,12 @@ void transpose_submit(int M, int N, int A[N][M], int B[M][N])
     // universal
     else
     {
-        for (int i = 0; i < N; i += 8)
+        for (int i = 0; i < N; i += 16)
         {
-            for (int j = 0; j < M; j += 8)
+            for (int j = 0; j < M; j += 16)
             {
-                int im = i + 8 < N ? i + 8 : N;
-                int jm = j + 8 < M ? j + 8 : M;
+                int im = i + 16 < N ? i + 16 : N;
+                int jm = j + 16 < M ? j + 16 : M;
                 for (int k = i; k < im; k++)
                 {
                     for (int l = j; l < jm; l++)
